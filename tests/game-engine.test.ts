@@ -232,6 +232,29 @@ describe("Game Engine - Scoring Logic", () => {
       expect(scoredState.currentPlayerIndex).toBe(1);
       expect(scoredState.players[0].scores.ones).toBeDefined();
     });
+    it("should support an active first roll from the unrolled game start", () => {
+      // No auto-roll: the game starts unrolled (dice at 0, full allowance)
+      // and the player's own rerollDice() performs the first throw.
+      const gameState = initializeGame(["Player 1"], defaultRules);
+      expect(gameState.currentDice.every((d) => d === 0)).toBe(true);
+      expect(gameState.rollsRemaining).toBe(3);
+      const rolled = rerollDice(gameState);
+      expect(rolled.currentDice.every((d) => d >= 1 && d <= 6)).toBe(true);
+      expect(rolled.rollsRemaining).toBe(2);
+    });
+    it("should hand off to the next player unrolled after scoring", () => {
+      const gameState = initializeGame(["Player 1", "Player 2"], defaultRules);
+      const turnState = startTurn(gameState);
+      const scoredState = scoreAndAdvance(turnState, "chance");
+      // Next player starts unrolled with the full throw allowance...
+      expect(scoredState.currentDice.every((d) => d === 0)).toBe(true);
+      expect(scoredState.heldDice.every((h) => h === false)).toBe(true);
+      expect(scoredState.rollsRemaining).toBe(3);
+      // ...and their own first roll consumes one throw.
+      const rolled = rerollDice(scoredState);
+      expect(rolled.currentDice.every((d) => d >= 1 && d <= 6)).toBe(true);
+      expect(rolled.rollsRemaining).toBe(2);
+    });
     it("should get available categories", () => {
       const gameState = initializeGame(["Player 1"], defaultRules);
       const turnState = startTurn(gameState);

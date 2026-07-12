@@ -4,7 +4,6 @@ import {
   GameState,
   GameRules,
   initializeGame,
-  startTurn,
   rerollDice,
   toggleHeldDie,
   scoreAndAdvance,
@@ -22,6 +21,7 @@ interface GameContextType {
   holdDie: (index: number) => void;
   scoreCategory: (category: string) => void;
   undoLastScore: () => void;
+  canUndo: boolean;
   pauseGame: () => void;
   resumeGame: () => void;
   quitGame: () => void;
@@ -83,16 +83,26 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      const stateWithDice = startTurn(newState);
-      setGameState(stateWithDice);
-      saveGameState(stateWithDice);
+      // The first player rolls their own dice — no auto-roll. initializeGame
+      // leaves the dice at 0 ("unrolled") with the full throw allowance.
+      setGameState(newState);
+      saveGameState(newState);
     },
     []
   );
 
+  // Undo is only valid in the window between a score and the next player's
+  // first action. Once the next player rolls or holds a die, undoing would
+  // wipe their in-progress turn — so any dice action drops the snapshot.
+  const invalidateUndo = () => {
+    setPreviousGameState(null);
+    setLastScoredCategory(null);
+  };
+
   const rollDice = useCallback(() => {
     if (!gameState) return;
     const newState = rerollDice(gameState);
+    invalidateUndo();
     setGameState(newState);
     saveGameState(newState);
   }, [gameState]);
@@ -101,6 +111,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     (index: number) => {
       if (!gameState) return;
       const newState = toggleHeldDie(gameState, index);
+      invalidateUndo();
       setGameState(newState);
       saveGameState(newState);
     },
@@ -110,19 +121,24 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const scoreCategory = useCallback(
     (category: string) => {
       if (!gameState) return;
-      setPreviousGameState(gameState);
-      setLastScoredCategory(category);
       const newState = scoreAndAdvance(gameState, category as any);
+      if (newState === gameState) return; // rejected move (category already scored)
       if (newState.gameOver) {
-        // Game over - record stats for all players
+        // Game over - record stats for all players. Stats are written once
+        // here, so the final score must not be undoable (a re-score would
+        // double-record).
+        invalidateUndo();
         recordGameStats(newState);
         setGameState(newState);
         saveGameState(newState);
       } else {
-        // Start new turn for next player
-        const stateWithDice = startTurn(newState);
-        setGameState(stateWithDice);
-        saveGameState(stateWithDice);
+        setPreviousGameState(gameState);
+        setLastScoredCategory(category);
+        // Hand off to the next player WITHOUT auto-rolling: scoreAndAdvance
+        // resets the dice to 0 ("unrolled") with the full throw allowance,
+        // and the next player actively makes their first roll.
+        setGameState(newState);
+        saveGameState(newState);
       }
     },
     [gameState]
@@ -193,6 +209,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const availableCategories = gameState ? getAvailableCategories(gameState) : [];
+  const canUndo = previousGameState !== null;
 
   const value: GameContextType = {
     gameState,
@@ -208,6 +225,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     holdDie,
     scoreCategory,
     undoLastScore,
+    canUndo,
     pauseGame,
     resumeGame,
     quitGame,

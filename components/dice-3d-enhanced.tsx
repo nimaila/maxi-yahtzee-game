@@ -109,7 +109,8 @@ export function Dice3DEnhanced({
     opacity: glowOpacity.value,
   }));
 
-  const pips = PIP_POSITIONS[value] ?? PIP_POSITIONS[1];
+  // value 0 = not yet rolled this turn — show a blank face, not a fake 1.
+  const pips = PIP_POSITIONS[value] ?? [];
   const pipColor = isHeld ? C.amber : C.dicePip;
   const borderColor = isHeld ? C.amber : C.diceBorder;
   const glowColor = isHeld ? C.amber : C.purple;

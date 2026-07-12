@@ -290,7 +290,11 @@ export function initializeGame(
 }
 
 /**
- * Start a new turn (roll initial dice)
+ * Start a new turn with an automatic initial roll.
+ *
+ * NOTE: The app no longer auto-rolls on turn handoff — each player actively
+ * makes their first roll via rerollDice() from the unrolled state (dice at 0,
+ * full throw allowance) that initializeGame/scoreAndAdvance produce.
  */
 export function startTurn(state: GameState): GameState {
   const newDice = rollDice(state.rules.diceCount);
@@ -303,7 +307,8 @@ export function startTurn(state: GameState): GameState {
 }
 
 /**
- * Reroll non-held dice
+ * Roll the non-held dice, consuming one throw. Also serves as the turn's
+ * first roll: from the unrolled state nothing is held, so all dice roll.
  */
 export function rerollDice(state: GameState): GameState {
   if (state.rollsRemaining <= 0) return state;
