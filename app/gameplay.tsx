@@ -9,7 +9,7 @@ import { useGame } from "@/lib/game-context";
 import { audioManager } from "@/lib/audio-manager";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { C, GRADIENTS } from "@/constants/game-theme";
+import { C, GRADIENTS, playerAccent } from "@/constants/game-theme";
 import {
   calculateScore,
   calculateBonus,
@@ -108,6 +108,9 @@ export default function GameplayScreen() {
 
   const { gameState, isPaused, canUndo, lastScoredCategory } = gameContext;
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+  // Seat color of the player whose turn it is — tints the dice area, the
+  // header name, and their standings chip.
+  const accent = playerAccent(gameState.currentPlayerIndex);
   const scoredCategories = Object.keys(currentPlayer.scores) as ScoringCategory[];
   const hasRolled = gameState.currentDice.some((d) => d > 0);
 
@@ -221,7 +224,8 @@ export default function GameplayScreen() {
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
             <View>
               <Text style={{ fontSize: 10, color: C.textMuted, letterSpacing: 1, marginBottom: 2 }}>
-                TURN {gameState.currentTurn}/20 · {currentPlayer.name}
+                TURN {gameState.currentTurn}/20 ·{" "}
+                <Text style={{ color: accent.color, fontWeight: "700" }}>{currentPlayer.name}</Text>
               </Text>
               <Text style={{ fontSize: 28, fontWeight: "900", color: C.gold, letterSpacing: 1 }}>
                 {currentPlayer.totalScore}
@@ -257,6 +261,7 @@ export default function GameplayScreen() {
             <View style={{ flexDirection: "row", gap: 6, marginBottom: 10 }}>
               {gameState.players.map((p, i) => {
                 const isCurrent = i === gameState.currentPlayerIndex;
+                const seat = playerAccent(i);
                 const leaderScore = Math.max(...gameState.players.map((pl) => pl.totalScore));
                 const isLeader = leaderScore > 0 && p.totalScore === leaderScore;
                 return (
@@ -267,8 +272,8 @@ export default function GameplayScreen() {
                       alignItems: "center",
                       borderRadius: 10,
                       borderWidth: 1,
-                      borderColor: isCurrent ? C.purple : C.separator,
-                      backgroundColor: isCurrent ? C.purpleDim : C.bgCard,
+                      borderColor: isCurrent ? seat.color : C.separator,
+                      backgroundColor: isCurrent ? seat.dim : C.bgCard,
                       paddingVertical: 6,
                       paddingHorizontal: 6,
                     }}
@@ -293,12 +298,12 @@ export default function GameplayScreen() {
             </View>
           )}
 
-          {/* Dice grid */}
+          {/* Dice grid — tinted with the current player's seat color */}
           <View style={{
-            backgroundColor: C.bgCard,
+            backgroundColor: accent.faint,
             borderRadius: 16,
             borderWidth: 1,
-            borderColor: C.purpleBorder,
+            borderColor: accent.border,
             padding: 16,
             marginBottom: 10,
           }}>
@@ -322,9 +327,9 @@ export default function GameplayScreen() {
                   key={i}
                   style={{
                     width: 10, height: 10, borderRadius: 5,
-                    backgroundColor: i < rollsUsed ? C.purple : C.bgCardStrong,
+                    backgroundColor: i < rollsUsed ? accent.color : C.bgCardStrong,
                     borderWidth: 1,
-                    borderColor: i < rollsUsed ? C.purple : C.purpleBorder,
+                    borderColor: i < rollsUsed ? accent.color : accent.border,
                   }}
                 />
               ))}

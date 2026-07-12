@@ -48,6 +48,20 @@ export const C = {
   error: '#EF4444',
 } as const;
 
+// ── Player accents ────────────────────────────────────────────────────────────
+// One color per seat, used to tint the active player's UI (dice area, name,
+// standings chip) so it's visually obvious whose turn it is in pass-and-play.
+export const PLAYER_ACCENTS = [
+  { color: '#7C3AED', faint: 'rgba(124,58,237,0.08)', dim: 'rgba(124,58,237,0.18)', border: 'rgba(124,58,237,0.55)' }, // P1 purple
+  { color: '#06B6D4', faint: 'rgba(6,182,212,0.08)',  dim: 'rgba(6,182,212,0.18)',  border: 'rgba(6,182,212,0.55)' },  // P2 cyan
+  { color: '#EC4899', faint: 'rgba(236,72,153,0.08)', dim: 'rgba(236,72,153,0.18)', border: 'rgba(236,72,153,0.55)' }, // P3 pink
+  { color: '#10B981', faint: 'rgba(16,185,129,0.08)', dim: 'rgba(16,185,129,0.18)', border: 'rgba(16,185,129,0.55)' }, // P4 emerald
+] as const;
+
+export function playerAccent(index: number) {
+  return PLAYER_ACCENTS[index % PLAYER_ACCENTS.length];
+}
+
 export const GRADIENTS = {
   bg:          ['#0F172A', '#1E1B4B', '#2D1B69', '#0F0B2E'] as const,
   purpleBtn:   ['rgba(124,58,237,0.45)', 'rgba(124,58,237,0.22)'] as const,
