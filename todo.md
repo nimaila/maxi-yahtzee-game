@@ -26,6 +26,7 @@
 - [x] Prevent duplicate category scoring
 - [x] Auto-advance to next player after scoring
 - [x] Roll Dice button with haptic feedback
+- [x] Undo last score (available until the next player rolls or holds a die; disabled on game-ending scores)
 
 ## Game Over Screen
 - [x] Final scores display (ranked)

@@ -96,7 +96,7 @@ export default function GameplayScreen() {
     );
   }
 
-  const { gameState, isPaused, lastScoredCategory } = gameContext;
+  const { gameState, isPaused, canUndo, lastScoredCategory } = gameContext;
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
   const scoredCategories = Object.keys(currentPlayer.scores) as ScoringCategory[];
   const hasRolled = gameState.currentDice.some((d) => d > 0);
@@ -174,6 +174,17 @@ export default function GameplayScreen() {
     setTransitionVisible(false);
   }, []);
 
+  const handleUndo = () => {
+    if (!canUndo) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // Drop any pending celebration/transition UI — the score they announce
+    // has just been taken back.
+    pendingHandoffRef.current = false;
+    setCelebrationVisible(false);
+    setTransitionVisible(false);
+    gameContext.undoLastScore();
+  };
+
   const handleQuit = () => {
     gameContext.quitGame();
     router.push("/");
@@ -205,10 +216,12 @@ export default function GameplayScreen() {
             </View>
 
             <View style={{ flexDirection: "row", gap: 8 }}>
-              {lastScoredCategory && (
-                <Pressable onPress={gameContext.undoLastScore}>
+              {canUndo && (
+                <Pressable onPress={handleUndo} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
                   <View style={{ backgroundColor: C.bgCard, borderWidth: 1, borderColor: C.separator, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 }}>
-                    <Text style={{ color: C.textSecondary, fontSize: 11, fontWeight: "600" }}>↶ UNDO</Text>
+                    <Text style={{ color: C.textSecondary, fontSize: 11, fontWeight: "600" }} numberOfLines={1}>
+                      ↶ UNDO{lastScoredCategory ? ` ${getCategoryName(lastScoredCategory as ScoringCategory).toUpperCase()}` : ""}
+                    </Text>
                   </View>
                 </Pressable>
               )}
