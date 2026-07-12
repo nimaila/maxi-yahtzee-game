@@ -53,6 +53,7 @@ const ALL_CATEGORIES: ScoringCategory[] = SECTIONS.flatMap((s) => s.categories);
 export default function GameplayScreen() {
   const router = useRouter();
   const gameContext = useGame();
+  const scorecardRef = useRef<ScrollView | null>(null);
   const [celebrationVisible, setCelebrationVisible] = useState(false);
   const [celebrationData, setCelebrationData] = useState({ score: 0, category: "" });
 
@@ -80,6 +81,15 @@ export default function GameplayScreen() {
       router.push("/gameover");
     }
   }, [gameContext.gameState?.gameOver, router]);
+
+  // Each player starts their turn at the top of the scorecard rather than
+  // wherever the previous player left it scrolled. Must run AFTER the
+  // celebration/transition modals dismiss: on web, closing a Modal restores
+  // focus to the last-pressed scorecard row, scrolling it back into view —
+  // so a reset on player-change gets immediately undone.
+  const resetScorecardScroll = useCallback(() => {
+    setTimeout(() => scorecardRef.current?.scrollTo({ y: 0, animated: false }), 80);
+  }, []);
 
   // Cleanup the roll-animation timer on unmount.
   useEffect(() => {
@@ -166,13 +176,17 @@ export default function GameplayScreen() {
     setCelebrationVisible(false);
     if (pendingHandoffRef.current && !gameContext.gameState?.gameOver) {
       setTransitionVisible(true);
+    } else if (!gameContext.gameState?.gameOver) {
+      // Solo game: no handoff overlay, reset the scorecard for the new turn.
+      resetScorecardScroll();
     }
     pendingHandoffRef.current = false;
-  }, [gameContext.gameState?.gameOver]);
+  }, [gameContext.gameState?.gameOver, resetScorecardScroll]);
 
   const handleTransitionDone = useCallback(() => {
     setTransitionVisible(false);
-  }, []);
+    resetScorecardScroll();
+  }, [resetScorecardScroll]);
 
   const handleUndo = () => {
     if (!canUndo) return;
@@ -237,6 +251,47 @@ export default function GameplayScreen() {
               </Pressable>
             </View>
           </View>
+
+          {/* Standings strip — all players' totals, seat order (multiplayer only) */}
+          {gameState.players.length > 1 && (
+            <View style={{ flexDirection: "row", gap: 6, marginBottom: 10 }}>
+              {gameState.players.map((p, i) => {
+                const isCurrent = i === gameState.currentPlayerIndex;
+                const leaderScore = Math.max(...gameState.players.map((pl) => pl.totalScore));
+                const isLeader = leaderScore > 0 && p.totalScore === leaderScore;
+                return (
+                  <View
+                    key={p.id}
+                    style={{
+                      flex: 1,
+                      alignItems: "center",
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: isCurrent ? C.purple : C.separator,
+                      backgroundColor: isCurrent ? C.purpleDim : C.bgCard,
+                      paddingVertical: 6,
+                      paddingHorizontal: 6,
+                    }}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        fontSize: 10,
+                        fontWeight: "600",
+                        color: isCurrent ? C.textPrimary : C.textSecondary,
+                        marginBottom: 1,
+                      }}
+                    >
+                      {isLeader ? "👑 " : ""}{p.name}
+                    </Text>
+                    <Text style={{ fontSize: 14, fontWeight: "800", color: isLeader ? C.gold : C.textPrimary }}>
+                      {p.totalScore}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
 
           {/* Dice grid */}
           <View style={{
@@ -338,6 +393,7 @@ export default function GameplayScreen() {
 
         {/* ── Scrollable scorecard ──────────────────────────────────────── */}
         <ScrollView
+          ref={scorecardRef}
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
           showsVerticalScrollIndicator={false}

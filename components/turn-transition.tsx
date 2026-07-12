@@ -1,11 +1,13 @@
 import React, { useEffect } from "react";
-import { View, Text, Modal } from "react-native";
+import { View, Text, Modal, Pressable } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
   withSequence,
+  withRepeat,
   Easing,
 } from "react-native-reanimated";
 import { C, GRADIENTS } from "@/constants/game-theme";
@@ -15,13 +17,14 @@ interface TurnTransitionProps {
   playerName: string;
   playerNumber: number;
   onDone: () => void;
-  /** Override the auto-dismiss duration (ms). Default 2000. */
-  durationMs?: number;
 }
 
 /**
- * Brief "Next up: <Player>" overlay shown between turns in a pass-the-phone
- * multiplayer game. Auto-dismisses after `durationMs` (default 2s).
+ * Turn-handoff gate shown between turns in a pass-the-phone multiplayer game.
+ *
+ * Unlike the old auto-dismissing "Next up" toast, this waits for the incoming
+ * player to tap — matching the active-first-roll flow: pass the device, tap
+ * when ready, then make your own first roll.
  *
  * Theme: Maxi Elite (deep violet bg, royal purple primary, gold accent).
  */
@@ -30,11 +33,11 @@ export function TurnTransition({
   playerName,
   playerNumber,
   onDone,
-  durationMs = 2000,
 }: TurnTransitionProps) {
   const cardOpacity = useSharedValue(0);
   const cardTranslate = useSharedValue(20);
   const badgeScale = useSharedValue(0.6);
+  const hintOpacity = useSharedValue(0.5);
 
   useEffect(() => {
     if (visible) {
@@ -50,11 +53,15 @@ export function TurnTransition({
         withTiming(0.6, { duration: 0 }),
         withTiming(1, { duration: 360, easing: Easing.out(Easing.elastic(1.1)) }),
       );
-
-      const timer = setTimeout(onDone, durationMs);
-      return () => clearTimeout(timer);
+      hintOpacity.value = withRepeat(
+        withSequence(
+          withTiming(1, { duration: 700, easing: Easing.inOut(Easing.quad) }),
+          withTiming(0.5, { duration: 700, easing: Easing.inOut(Easing.quad) }),
+        ),
+        -1,
+      );
     }
-  }, [visible, durationMs]);
+  }, [visible]);
 
   const cardAnimatedStyle = useAnimatedStyle(() => ({
     opacity: cardOpacity.value,
@@ -65,9 +72,19 @@ export function TurnTransition({
     transform: [{ scale: badgeScale.value }],
   }));
 
+  const hintAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: hintOpacity.value,
+  }));
+
+  const handleTap = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onDone();
+  };
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onDone}>
-      <View
+      <Pressable
+        onPress={handleTap}
         style={{
           flex: 1,
           backgroundColor: "rgba(10, 4, 24, 0.82)",
@@ -104,7 +121,7 @@ export function TurnTransition({
                 marginBottom: 14,
               }}
             >
-              NEXT UP
+              PASS THE DEVICE TO
             </Text>
 
             <Animated.View
@@ -146,19 +163,47 @@ export function TurnTransition({
               {playerName}
             </Text>
 
-            <Text
+            <View
               style={{
-                fontSize: 12,
-                color: C.textSecondary,
-                marginTop: 10,
-                letterSpacing: 1.5,
+                marginTop: 22,
+                borderRadius: 12,
+                borderWidth: 1.5,
+                borderColor: C.purple,
+                backgroundColor: C.purpleDim,
+                paddingVertical: 12,
+                paddingHorizontal: 28,
               }}
             >
-              YOUR TURN
-            </Text>
+              <Text
+                style={{
+                  fontSize: 13,
+                  fontWeight: "800",
+                  color: C.textPrimary,
+                  letterSpacing: 2,
+                  textAlign: "center",
+                }}
+                numberOfLines={1}
+              >
+                TAP TO START
+              </Text>
+            </View>
+
+            <Animated.Text
+              style={[
+                hintAnimatedStyle,
+                {
+                  fontSize: 11,
+                  color: C.textSecondary,
+                  marginTop: 12,
+                  letterSpacing: 1,
+                },
+              ]}
+            >
+              then roll your dice 🎲
+            </Animated.Text>
           </LinearGradient>
         </Animated.View>
-      </View>
+      </Pressable>
     </Modal>
   );
 }
