@@ -25,6 +25,7 @@
 - [x] Category selection and scoring
 - [x] Prevent duplicate category scoring
 - [x] Auto-advance to next player after scoring
+- [x] Active first roll — each player rolls their own first throw (no auto-roll on turn handoff)
 - [x] Roll Dice button with haptic feedback
 - [x] Undo last score (available until the next player rolls or holds a die; disabled on game-ending scores)
 

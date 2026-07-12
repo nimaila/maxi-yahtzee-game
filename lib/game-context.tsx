@@ -4,7 +4,6 @@ import {
   GameState,
   GameRules,
   initializeGame,
-  startTurn,
   rerollDice,
   toggleHeldDie,
   scoreAndAdvance,
@@ -84,9 +83,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      const stateWithDice = startTurn(newState);
-      setGameState(stateWithDice);
-      saveGameState(stateWithDice);
+      // The first player rolls their own dice — no auto-roll. initializeGame
+      // leaves the dice at 0 ("unrolled") with the full throw allowance.
+      setGameState(newState);
+      saveGameState(newState);
     },
     []
   );
@@ -134,10 +134,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       } else {
         setPreviousGameState(gameState);
         setLastScoredCategory(category);
-        // Start new turn for next player
-        const stateWithDice = startTurn(newState);
-        setGameState(stateWithDice);
-        saveGameState(stateWithDice);
+        // Hand off to the next player WITHOUT auto-rolling: scoreAndAdvance
+        // resets the dice to 0 ("unrolled") with the full throw allowance,
+        // and the next player actively makes their first roll.
+        setGameState(newState);
+        saveGameState(newState);
       }
     },
     [gameState]
